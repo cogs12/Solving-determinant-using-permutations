@@ -39,7 +39,7 @@ NUM = re.compile(r"^[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:/[+-]?(?:\d+(?:\.\d+)?|\.\d+)
 def num(s, where):
     """Parses a string cell into an exact Fraction or raises HTTP 422."""
     t = s.strip().replace("−", "-")
-    if len(t) > 40 or not NUM.match(t):
+    if not NUM.match(t):
         raise HTTPException(422, f"{where} is not a number. Use values like 3, -2, 1.5 or 3/4.")
     top, _, bottom = t.partition("/")
     if bottom and F(bottom) == 0:
