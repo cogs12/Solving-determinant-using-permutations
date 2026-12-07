@@ -6,7 +6,7 @@ Outputs (full working, every permutation, no shortcuts):
   1) Matrix A
   2) Every permutation: inversions, sign, entries, product, signed term, running sum
   3) det(A) = the final running sum
-  4) Check with the same formula applied to A^T: n! terms, even = odd, det(A^T) = det(A)
+  4) Check by Gaussian elimination (gauss): row-reduce to an upper triangular matrix, det = sign * product of the diagonal
 Exact arithmetic (fractions).
 """
 from fractions import Fraction as F
@@ -42,3 +42,41 @@ def leibniz(A, stop=None):
             str(prod), str(term), str(total),
         ])
     return total, rows
+
+def gauss(A):
+    """Verification by Gaussian elimination in exact arithmetic.
+    Row swaps flip the sign; adding a multiple of one row to another changes nothing;
+    det = sign * product of the diagonal of the upper triangular matrix.
+    Returns a dict with every step (operations and the matrix after each column) as display strings."""
+    n = len(A)
+    M = [row[:] for row in A]
+    sign, swaps, zero_col, steps = 1, 0, None, []
+    show = lambda X: [[str(v) for v in r] for r in X]
+    for k in range(n - 1):
+        p = next((i for i in range(k, n) if M[i][k] != 0), None)
+        if p is None:
+            zero_col = k + 1
+            steps.append({"col": k + 1, "pivot": None, "pivot_row": -1, "matrix": show(M),
+                          "ops": [f"Column {k + 1} has no nonzero entry on or below the diagonal, so det(A) = 0."]})
+            break
+        ops = []
+        if p != k:
+            M[k], M[p] = M[p], M[k]
+            sign, swaps = -sign, swaps + 1
+            ops.append(f"Swap R{k + 1} ↔ R{p + 1} (the sign flips)")
+        for i in range(k + 1, n):
+            if M[i][k] != 0:
+                m = M[i][k] / M[k][k]
+                M[i] = [M[i][j] - m * M[k][j] for j in range(n)]
+                ops.append(f"R{i + 1} ← R{i + 1} - ({m})·R{k + 1}")
+        if not ops:
+            ops.append("Nothing to eliminate below the pivot.")
+        steps.append({"col": k + 1, "pivot": str(M[k][k]), "pivot_row": k, "matrix": show(M), "ops": ops})
+    diag = [M[i][i] for i in range(n)]
+    det = F(0)
+    if zero_col is None:
+        det = F(sign)
+        for v in diag:
+            det *= v
+    return {"n": n, "steps": steps, "final": show(M), "diag": [str(v) for v in diag],
+            "swaps": swaps, "sign": sign, "zero_col": zero_col, "det": str(det)}

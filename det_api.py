@@ -47,8 +47,14 @@ def num(s, where):
     return F(top) / F(bottom) if bottom else F(top)
 
 
-def transpose(A):
-    return [list(c) for c in zip(*A)]
+def parse(m):
+    """Validates the matrix and returns it as exact Fractions, or raises HTTP 422."""
+    n = len(m.A)
+    if n < 1:
+        raise HTTPException(422, "The matrix needs at least one row.")
+    if any(len(r) != n for r in m.A):
+        raise HTTPException(422, "The matrix must be square: n rows and n columns.")
+    return [[num(v, f"Row {i + 1}, column {j + 1}") for j, v in enumerate(r)] for i, r in enumerate(m.A)]
 
 
 @app.get("/")
@@ -73,27 +79,25 @@ def serve_font():
 
 @app.post("/api/solve")
 def solve(m: Matrix):
-    """Validates the matrix, then lists every Leibniz term for A and for A transposed."""
-    n = len(m.A)
-    if n < 1:
-        raise HTTPException(422, "The matrix needs at least one row.")
-    if any(len(r) != n for r in m.A):
-        raise HTTPException(422, "The matrix must be square: n rows and n columns.")
-
-    A = [[num(v, f"Row {i + 1}, column {j + 1}") for j, v in enumerate(r)] for i, r in enumerate(m.A)]
+    """Validates the matrix, then lists every Leibniz term for A."""
+    A = parse(m)
+    n = len(A)
     stop = RUNS.setdefault(m.run, threading.Event()) if m.run else None
     try:
         det, rows = dp.leibniz(A, stop)
-        det_t, rows_t = dp.leibniz(transpose(A), stop)  # the same formula applied to A transposed
     except dp.Stopped:
         return {"stopped": True}
     finally:
         RUNS.pop(m.run, None)
     count, even = len(rows), sum(1 for r in rows if r[4] == "+1")
-    fact = math.factorial(n)
-    return {"n": n, "terms": rows, "terms_t": rows_t, "count": str(count), "even": str(even), "factorial": str(fact),
-            "det": str(det), "check": str(det_t),
-            "counted": count == fact, "balanced": n < 2 or even * 2 == count, "same": det == det_t}
+    return {"n": n, "terms": rows, "count": str(count), "even": str(even),
+            "factorial": str(math.factorial(n)), "det": str(det)}
+
+
+@app.post("/api/verify")
+def verify(m: Matrix):
+    """Runs only when Verification is pressed: Gaussian elimination on A."""
+    return dp.gauss(parse(m))
 
 
 @app.post("/api/stop")

@@ -128,10 +128,21 @@ tr.hl td { background: var(--hi); }
 .st .lab { font-size: 0.92rem; margin: 0; }
 .st table.m td { padding: 3px 8px; font-size: 0.92rem; }
 
-.vt { border-collapse: collapse; font: 0.9rem ui-monospace, SFMono-Regular, Menlo, monospace; }
-.vt th, .vt td { padding: 4px 12px; text-align: right; border-bottom: 1px solid var(--line); }
-.vt th { text-align: center; }
-.wk { text-align: left !important; white-space: nowrap; }
+.vt { border-collapse: collapse; table-layout: fixed; font: 0.9rem ui-monospace, SFMono-Regular, Menlo, monospace; }
+.vt th, .vt td { padding: 4px 12px; text-align: right; vertical-align: top; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.vt th { text-align: center; vertical-align: middle; }
+.vt td.sg { text-align: center; white-space: nowrap; }  /* σ never wraps */
+.vt td.rs { text-align: left; white-space: nowrap; }  /* running-sum equation stays on two lines */
+.pager { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }
+.pager .pinfo { padding: 0 10px; font-weight: 600; white-space: nowrap; }
+.pager .pgin { text-align: center; padding: 4px 6px; margin: 0 4px; }
+.pager .btn:disabled { opacity: 0.4; cursor: default; }
+.pager .btn:disabled:hover { background: var(--field); border-color: var(--edge); }
+.vbox[data-state="idle"] { cursor: pointer; }
+.vbox[data-state="idle"]:hover { border-color: var(--sun1); }
+.vbox[data-state="idle"] h2 { margin-bottom: 0; }
+.vbox[data-state="idle"] .msg { margin-top: 10px; }
+.wk { text-align: left !important; white-space: normal; overflow-wrap: normal !important; line-height: 1.5; } /* wraps only between pairs / terms */
 .chk { list-style: none; padding: 0; margin: 0 0 10px; }
 .wl { list-style: none; padding: 0; margin: 8px 0 0; font: 0.88rem/1.7 ui-monospace, SFMono-Regular, Menlo, monospace; max-height: 280px; overflow: auto; white-space: nowrap; }
 
